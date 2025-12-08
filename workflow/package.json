@@ -1,0 +1,14 @@
+{
+    "name": "luxembourg-job-agent-workflow",
+    "version": "1.0.0",
+    "description": "Node-RED workflow for Luxembourg Job Agent",
+    "dependencies": {
+        "node-red": "^3.1.0",
+        "node-red-dashboard": "^3.6.0",
+        "node-red-node-email": "^1.18.0",
+        "node-red-contrib-playwright": "^0.5.0"
+    },
+    "scripts": {
+        "start": "node-red -u . -p 1880 user-dir ."
+    }
+}
