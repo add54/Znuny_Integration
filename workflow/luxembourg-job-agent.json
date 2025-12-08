@@ -1,0 +1,335 @@
+[
+  {
+    "id": "trigger-daily",
+    "type": "inject",
+    "z": "flow-luxjobs",
+    "name": "🕐 Daily 9AM",
+    "props": [
+      { "p": "payload" },
+      { "p": "topic", "vt": "str" }
+    ],
+    "repeat": "",
+    "crontab": "00 09 * * *",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "daily-search",
+    "payload": "",
+    "payloadType": "date",
+    "x": 150,
+    "y": 100,
+    "wires": [
+      ["init-search"]
+    ]
+  },
+  {
+    "id": "init-search",
+    "type": "function",
+    "z": "flow-luxjobs",
+    "name": "🔍 Init Search Params",
+    "func": "// Luxembourg-specific search parameters\nmsg.search = {\n    roles: [\n        'System Engineer',\n        'System Administrator', \n        'Ingenieur Systèmes',\n        'Systemadministrator',\n        'DevOps Engineer',\n        'Infrastructure Engineer'\n    ],\n    location: 'Luxembourg',\n    radius: 50, // km\n    remote: true,\n    languages: ['en', 'fr', 'de'],\n    experience: 'senior',\n    keywords: ['Linux', 'VMware', 'Azure', 'AWS', 'Active Directory', 'Networking']\n};\n\n// Candidate profile - EDIT THIS WITH YOUR DETAILS\nmsg.candidate = {\n    name: \"John Doe\",\n    email: \"john.doe@email.com\",\n    phone: \"+352 123 456 789\",\n    skills: ['Linux', 'VMware', 'Azure', 'Windows Server', 'PowerShell', 'Docker', 'Kubernetes'],\n    languages: ['English', 'French'],\n    experience: 8,\n    salary_expectation: 70000,\n    summary: \"Experienced system engineer with 8 years in enterprise infrastructure\",\n    linkedin_url: \"https://linkedin.com/in/johndoe\"\n};\n\nnode.log(\"🎯 Searching for Luxembourg IT jobs with params: \" + JSON.stringify(msg.search));\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 350,
+    "y": 100,
+    "wires": [
+      ["search-linkedin", "search-jobsinlux"]
+    ]
+  },
+  {
+    "id": "search-linkedin",
+    "type": "http request",
+    "z": "flow-luxjobs",
+    "name": "💼 LinkedIn Jobs",
+    "method": "POST",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "https://api.linkedin.com/v2/jobs",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "bearer",
+    "bearer": "${LI_TOKEN}",
+    "senderr": false,
+    "headers": [
+        { "keyType": "Content-Type", "keyValue": "", "valueType": "application/json", "valueValue": "" }
+    ],
+    "x": 550,
+    "y": 60,
+    "wires": [
+      ["parse-jobs"]
+    ]
+  },
+  {
+    "id": "search-jobsinlux",
+    "type": "http request",
+    "z": "flow-luxjobs",
+    "name": "🇱🇺 JobsInLuxembourg",
+    "method": "GET",
+    "ret": "obj",
+    "paytoqs": "query",
+    "url": "https://www.jobsinluxembourg.eu/api/v1/jobs",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "x": 570,
+    "y": 140,
+    "wires": [
+      ["parse-jobs"]
+    ]
+  },
+  {
+    "id": "parse-jobs",
+    "type": "function",
+    "z": "flow-luxjobs",
+    "name": "🛠️ Parse & Filter",
+    "func": "// Combine results from all sources\nlet allJobs = [];\n\n// Parse LinkedIn results\nif (msg.payload && msg.payload.elements) {\n    const linkedinJobs = msg.payload.elements.map(j => ({\n        id: j.id,\n        title: j.title,\n        company: j.companyName,\n        location: j.location,\n        description: j.description,\n        url: j.applyUrl,\n        source: 'LinkedIn',\n        remote: j.workRemoteAllowed,\n        salary: j.salary || \"\",\n        languages: j.languages || ['English']\n    }));\n    allJobs = allJobs.concat(linkedinJobs);\n}\n\n// Parse JobsInLuxembourg results\nif (msg.payload && msg.payload.jobs) {\n    const luxJobs = msg.payload.jobs.map(j => ({\n        id: j.id,\n        title: j.title,\n        company: j.company_name,\n        location: j.location || 'Luxembourg',\n        description: j.description,\n        url: j.url,\n        source: 'JobsInLux',\n        remote: j.remote || false,\n        salary: j.salary || \"\",\n        languages: j.languages || ['English', 'French']\n    }));\n    allJobs = allJobs.concat(luxJobs);\n}\n\n// Luxembourg-specific filters\nconst filtered = allJobs.filter(job => {\n    const title = job.title.toLowerCase();\n    const isValidRole = msg.search.roles.some(r => title.includes(r.toLowerCase()));\n    const isLuxembourg = job.location.includes('Luxembourg') || job.remote;\n    return isValidRole && isLuxembourg;\n});\n\nnode.warn(`📊 Found ${allJobs.length} total jobs, filtered to ${filtered.length} Luxembourg matches`);\n\nmsg.jobs = filtered;\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 780,
+    "y": 100,
+    "wires": [
+      ["ai-match-score"]
+    ]
+  },
+  {
+    "id": "ai-match-score",
+    "type": "http request",
+    "z": "flow-luxjobs",
+    "name": "🤖 AI Match & Score",
+    "method": "POST",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "http://ai-agent-service:8000/match-and-score",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": false,
+    "headers": [
+        { "keyType": "Content-Type", "keyValue": "", "valueType": "application/json", "valueValue": "" }
+    ],
+    "x": 1000,
+    "y": 100,
+    "wires": [
+      ["filter-high-match"]
+    ]
+  },
+  {
+    "id": "filter-high-match",
+    "type": "function",
+    "z": "flow-luxjobs",
+    "name": "⭐ Filter 75%+ Score",
+    "func": "const scoredJobs = msg.payload.scored_jobs || [];\nconst highMatch = scoredJobs.filter(j => j.score >= 75);\n\nmsg.highMatchJobs = highMatch;\nmsg.allScoredJobs = scoredJobs;\n\nnode.warn(`🎯 ${highMatch.length} high-match jobs found (>=75%)`);\n\n// Store all results for dashboard\nflow.set('todays_jobs', scoredJobs);\nflow.set('high_match_jobs', highMatch);\n\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 1220,
+    "y": 100,
+    "wires": [
+      ["manual-approval", "update-dashboard"]
+    ]
+  },
+  {
+    "id": "manual-approval",
+    "type": "switch",
+    "z": "flow-luxjobs",
+    "name": "🚦 Manual Gate",
+    "property": "job.salary",
+    "propertyType": "msg",
+    "rules": [
+      { "t": "gt", "v": "80000", "vt": "num" },
+      { "t": "else" }
+    ],
+    "checkall": "true",
+    "repair": false,
+    "outputs": 2,
+    "x": 100,
+    "y": 300,
+    "wires": [
+      ["send-approval-email"],
+      ["auto-apply"]
+    ],
+    "inputLabels": ["Job with Salary"],
+    "outputLabels": ["€80k+ (Approval)", "Auto-Apply"]
+  },
+  {
+    "id": "send-approval-email",
+    "type": "e-mail",
+    "z": "flow-luxjobs",
+    "name": "📧 Approval Request",
+    "server": "smtp.gmail.com",
+    "port": "465",
+    "secure": true,
+    "tls": true,
+    "authtype": "BASIC",
+    "userid": "${GMAIL_USER}",
+    "password": "${GMAIL_PASS}",
+    "from": "${GMAIL_USER}",
+    "to": "${GMAIL_USER}",
+    "subject": "🚨 High-Value Job Requires Approval: {{job.title}}",
+    "body": "Salary: {{job.salary}}\\nCompany: {{job.company}}\\nScore: {{job.score}}\\n\\nLink: {{job.url}}\\n\\nReply APPROVE to apply automatically.",
+    "x": 300,
+    "y": 250,
+    "wires": []
+  },
+  {
+    "id": "auto-apply",
+    "type": "function",
+    "z": "flow-luxjobs",
+    "name": "📝 Prepare Application",
+    "func": "// Prepare job for auto-application\nmsg.job = msg.highMatchJobs[0]; // Process one at a time\n\n// Generate application materials\nmsg.payload = {\n    job: msg.job,\n    candidate_profile: msg.candidate\n};\n\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 290,
+    "y": 350,
+    "wires": [
+      ["generate-application"]
+    ]
+  },
+  {
+    "id": "generate-application",
+    "type": "http request",
+    "z": "flow-luxjobs",
+    "name": "🎨 AI Generate Docs",
+    "method": "POST",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "http://ai-agent-service:8000/generate-application",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": false,
+    "headers": [
+        { "keyType": "Content-Type", "keyValue": "", "valueType": "application/json", "valueValue": "" }
+    ],
+    "x": 520,
+    "y": 350,
+    "wires": [
+      ["playwright-apply"]
+    ]
+  },
+  {
+    "id": "playwright-apply",
+    "type": "playwright",
+    "z": "flow-luxjobs",
+    "name": "🤖 Auto-Apply Bot",
+    "action": "apply",
+    "url": "{{job.url}}",
+    "waitfor": "",
+    "screenshot": true,
+    "fullpage": true,
+    "credentials": {
+      "linkedin": "${LI_EMAIL}",
+      "password": "${LI_PASSWORD}",
+      "jobsinlux": "${JOBSINLUX_EMAIL}"
+    },
+    "x": 750,
+    "y": 350,
+    "wires": [
+      ["log-application"]
+    ]
+  },
+  {
+    "id": "log-application",
+    "type": "function",
+    "z": "flow-luxjobs",
+    "name": "📊 Log Result",
+    "func": "// Log successful application\nconst appliedJob = msg.job;\nconst timestamp = new Date().toISOString();\n\nlet applications = flow.get('applications_today') || [];\napplications.push({\n    title: appliedJob.title,\n    company: appliedJob.company,\n    salary: appliedJob.salary,\n    score: appliedJob.score,\n    timestamp: timestamp,\n    source: appliedJob.source\n});\nflow.set('applications_today', applications);\n\nnode.send({ payload: `✅ Applied to ${appliedJob.title} at ${appliedJob.company}` });\n\n// Continue to next job\nmsg.highMatchJobs.shift();\nif (msg.highMatchJobs.length > 0) {\n    return [null, msg]; // Loop back to process next job\n}\nreturn [msg, null];",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 990,
+    "y": 350,
+    "wires": [
+      ["send-summary-email"],
+      ["auto-apply"]
+    ]
+  },
+  {
+    "id": "send-summary-email",
+    "type": "e-mail",
+    "z": "flow-luxjobs",
+    "name": "📬 Daily Summary",
+    "server": "smtp.gmail.com",
+    "port": "465",
+    "secure": true,
+    "tls": true,
+    "authtype": "BASIC",
+    "userid": "${GMAIL_USER}",
+    "password": "${GMAIL_PASS}",
+    "from": "${GMAIL_USER}",
+    "to": "${GMAIL_USER}",
+    "subject": "📊 Luxembourg Job Agent - Daily Report",
+    "body": "Jobs Found: {{payload.jobs.length}}\\nHigh-Match (>75%): {{payload.highMatchJobs.length}}\\nAuto-Applied: {{flow.applications_today.length}}\\n\\nSee dashboard: http://localhost:1880/ui",
+    "x": 1210,
+    "y": 350,
+    "wires": []
+  },
+  {
+    "id": "update-dashboard",
+    "type": "ui_template",
+    "z": "flow-luxjobs",
+    "group": "dashboard-group",
+    "name": "📈 Job Dashboard",
+    "order": 1,
+    "width": "24",
+    "height": "10",
+    "format": "<div style=\"padding: 20px;\">\n    <h2>🎯 Luxembourg Job Search Dashboard</h2>\n    <div layout=\"row\" layout-align=\"space-around\">\n        <md-card style=\"min-width: 200px;\">\n            <h3>{{msg.payload.allScoredJobs.length}}</h3>\n            <p>Total Jobs Found</p>\n        </md-card>\n        <md-card style=\"min-width: 200px;\">\n            <h3 style=\"color: green;\">{{msg.payload.highMatchJobs.length}}</h3>\n            <p>High-Match Jobs (≥75%)</p>\n        </md-card>\n        <md-card style=\"min-width: 200px;\">\n            <h3 style=\"color: blue;\">{{flow.get('applications_today')?.length || 0}}</h3>\n            <p>Auto-Applied Today</p>\n        </md-card>\n    </div>\n    \n    <h3>🔥 Top Matches</h3>\n    <table style=\"width: 100%;\">\n        <tr>\n            <th>Title</th><th>Company</th><th>Score</th><th>Salary</th><th>Action</th>\n        </tr>\n        <tr ng-repeat=\"job in msg.payload.highMatchJobs | limitTo:10\">\n            <td>{{job.title}}</td>\n            <td>{{job.company}}</td>\n            <td style=\"color: {{job.score >= 80 ? 'green' : 'orange'}}\">{{job.score}}%</td>\n            <td>{{job.salary || 'N/A'}}</td>\n            <td><a href=\"{{job.url}}\" target=\"_blank\">View</a></td>\n        </tr>\n    </table>\n</div>",
+    "storeOutMessages": true,
+    "fwdInMessages": true,
+    "resendOnRefresh": true,
+    "templateScope": "local",
+    "className": "",
+    "x": 1000,
+    "y": 500,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "dashboard-group",
+    "type": "ui_group",
+    "name": "Luxembourg Job Agent",
+    "tab": "dashboard-tab",
+    "order": 1,
+    "disp": true,
+    "width": "24",
+    "collapse": false,
+    "className": ""
+  },
+  {
+    "id": "dashboard-tab",
+    "type": "ui_tab",
+    "name": "Jobs Dashboard",
+    "icon": "dashboard",
+    "order": 1,
+    "disabled": false,
+    "hidden": false
+  }
+]
