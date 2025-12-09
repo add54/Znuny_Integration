@@ -1,0 +1,38 @@
+---
+# Znuny Calendar Import Configuration
+# This file can be imported through Znuny Admin Interface -> Calendar Management
+
+Calendar:
+  CalendarName: 'Luxembourg Job Agent Calendar'
+  Color: '#3A87AD'
+  GroupID: 1  # 1 = admin group, adjust as needed
+  ValidID: 1  # 1 = valid
+  
+# Calendar Appointments (Optional - can be added after import)
+Appointments:
+  - Title: 'Sample Job Interview'
+    Description: 'Interview scheduled for job application'
+    Location: 'Luxembourg Office'
+    StartTime: '2025-12-10 10:00:00'
+    EndTime: '2025-12-10 11:00:00'
+    AllDay: 0
+    Recurring: 0
+    
+  - Title: 'Job Application Deadline'
+    Description: 'Deadline to submit applications'
+    Location: ''
+    StartTime: '2025-12-15 23:59:00'
+    EndTime: '2025-12-15 23:59:00'
+    AllDay: 1
+    Recurring: 0
+    
+  - Title: 'Weekly Job Search Review'
+    Description: 'Review new job postings and update applications'
+    Location: 'Home Office'
+    StartTime: '2025-12-13 09:00:00'
+    EndTime: '2025-12-13 10:00:00'
+    AllDay: 0
+    Recurring: 1
+    RecurrenceType: 'Weekly'
+    RecurrenceInterval: 1
+    RecurrenceCount: 0  # 0 = indefinite

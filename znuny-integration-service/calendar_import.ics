@@ -1,0 +1,46 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Luxembourg Job Agent//Calendar//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Luxembourg Job Agent Calendar
+X-WR-TIMEZONE:Europe/Luxembourg
+X-WR-CALDESC:Calendar for job search activities and appointments
+
+BEGIN:VEVENT
+UID:job-interview-001@luxembourg-job-agent
+DTSTAMP:20251209T131000Z
+DTSTART:20251210T090000
+DTEND:20251210T100000
+SUMMARY:Sample Job Interview
+DESCRIPTION:Interview scheduled for job application
+LOCATION:Luxembourg Office
+STATUS:CONFIRMED
+SEQUENCE:0
+END:VEVENT
+
+BEGIN:VEVENT
+UID:application-deadline-001@luxembourg-job-agent
+DTSTAMP:20251209T131000Z
+DTSTART;VALUE=DATE:20251215
+DTEND;VALUE=DATE:20251216
+SUMMARY:Job Application Deadline
+DESCRIPTION:Deadline to submit applications
+STATUS:CONFIRMED
+SEQUENCE:0
+END:VEVENT
+
+BEGIN:VEVENT
+UID:weekly-review-001@luxembourg-job-agent
+DTSTAMP:20251209T131000Z
+DTSTART:20251213T080000
+DTEND:20251213T090000
+SUMMARY:Weekly Job Search Review
+DESCRIPTION:Review new job postings and update applications
+LOCATION:Home Office
+RRULE:FREQ=WEEKLY;BYDAY=FR
+STATUS:CONFIRMED
+SEQUENCE:0
+END:VEVENT
+
+END:VCALENDAR
