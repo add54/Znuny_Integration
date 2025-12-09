@@ -20,10 +20,10 @@ async def create_ticket(ticket: TicketRequest):
     return {
         "status": "success",
         "message": "Ticket received",
-        "ticket_data": ticket.dict(),
+        "ticket_data": ticket.model_dump(),
         "ticket_id": 12345 # Mock ID
     }
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="localhost", port=8000)
+    uvicorn.run(app, host="127.0.0.1", port=8000)
